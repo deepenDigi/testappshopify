@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopify Products</title>
+</head>
+<body>
+<div id="product"></div>
+
+
+<script>
+    fetch('http://localhost:3000/products')
+    .then(res => res.json())
+    .then(data => {
+        const productDiv = document.getElementById('product')
+        data.products.forEach(product => {
+            const proHTML = `<a href="productdetails/products/${product.handle}" target="_blank">
+                <h2>${product.title}</h2>
+                <img src="${product.media.nodes[0].image.src}" alt="${product.title}" width="200">
+                </a>`
+            productDiv.innerHTML += proHTML
+        })
+    })
+</script>
+</body>
+</html>
