@@ -6,6 +6,48 @@
     <title>Document</title>
 </head>
 <body>
+    <div id="product-container"></div>
     
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const productId = params.get('id');
+
+        console.log(productId)
+
+        fetch(`/products/single?id=${encodeURIComponent(productId)}`)
+        .then(res => res.json())
+        .then(data => {
+            const product = data.product;
+            console.log(product);
+
+            const container = document.querySelector("#product-container");
+
+            const variantsHTML = product.variants.edges.map((variant)=>{
+                const variantNode = variant.node;
+
+                return `
+                <option
+                    value="${variantNode.id}"
+                    data-price="${variantNode.price}"
+                    data-price-compare="${variantNode.compareAtPrice}"
+                    data-sku="${variantNode.sku}"
+                    data-stock="${variantNode.inventoryQuantity}"
+                >
+                ${variantNode.title}
+                </option>
+                `;
+
+            }).join("");
+
+            container.innerHTML = `
+                <h1>${product.title}</h1>
+                <p>${product.description}</p>
+                <select id="variant-select">
+                    ${variantsHTML}
+                </select>
+            `;
+
+        })
+    </script>
 </body>
 </html>

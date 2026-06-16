@@ -57,7 +57,7 @@ const getProducts = async () => {
     return await shopifyGraphQL(query)
 }
 
-const getSingleProduct = async (handle) => {
+const getSingleProduct = async (id) => {
     const query = `
         query getProduct($id: ID!){
             product(id: $id){
@@ -78,8 +78,34 @@ const getSingleProduct = async (handle) => {
                 varients(first: 20) {
                     nodes {
                         id
+                        title
+                        sku
+                        price
+                        compareAtPrice
+                        inventoryQuantity                        
                     }
                 }   
+
+                images(first: 10) {
+                    edges {
+                        node{
+                            id
+                            altText
+                            url
+                            width
+                            height
+                        }
+                    }
+                }
+
+                featuredImage {
+                    id
+                    url
+                    altText
+                    width
+                    height
+
+                }
             }
         }
     `;
@@ -89,5 +115,6 @@ const getSingleProduct = async (handle) => {
 
 
 module.exports = {
-    getProducts
+    getProducts,
+    getSingleProduct
 }
