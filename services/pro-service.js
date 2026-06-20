@@ -4,7 +4,7 @@ const shopifyGraphQL = require('../utils/shopifygraphQL')
 const getProducts = async () => {
     const query = `
         query {
-            products(first: 100) {
+            products(first: 50) {
                 nodes {
                     id
                     title
@@ -16,6 +16,13 @@ const getProducts = async () => {
                             id
                             title
                         }
+                    }
+                    featuredImage {
+                        id
+                        url
+                        altText
+                        width
+                        height
                     }
                     media(first: 10){
                         nodes {
@@ -75,7 +82,7 @@ const getSingleProduct = async (id) => {
                     values
                 }
 
-                varients(first: 20) {
+                variants(first: 20) {
                     nodes {
                         id
                         title
@@ -110,7 +117,7 @@ const getSingleProduct = async (id) => {
         }
     `;
 
-    return await shopifyGraphQL(query)
+    return await shopifyGraphQL(query, { id: id })
 }
 
 

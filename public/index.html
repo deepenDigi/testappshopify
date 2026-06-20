@@ -14,10 +14,18 @@
     .then(res => res.json())
     .then(data => {
         const productDiv = document.getElementById('product')
+        console.log(data)
         data.products.forEach(product => {
-            const proHTML = `<a href="productdetails/products/${product.handle}" target="_blank">
+
+            let productImg = "";
+            if(product.featuredImage){
+                productImg = product.featuredImage.url
+            }
+
+
+            const proHTML = `<a href="/productdetails.html?id=${encodeURIComponent(product.id)}" target="_blank">
                 <h2>${product.title}</h2>
-                <img src="${product.media.nodes[0].image.src}" alt="${product.title}" width="200">
+                <img src="${productImg}" alt="${product.title}" width="200">
                 </a>`
             productDiv.innerHTML += proHTML
         })

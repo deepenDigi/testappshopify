@@ -1,53 +1,172 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Document</title>
 </head>
+
 <body>
     <div id="product-container"></div>
-    
+
     <script>
-        const params = new URLSearchParams(window.location.search);
-        const productId = params.get('id');
+  const params = new URLSearchParams(window.location.search);
+  const productId = params.get("id");
 
-        console.log(productId)
+  let selectedVariantId = null;
 
-        fetch(`/products/single?id=${encodeURIComponent(productId)}`)
-        .then(res => res.json())
-        .then(data => {
-            const product = data.product;
-            console.log(product);
+  fetch(`/products/single?id=${productId}`)
+    .then((res) => {
+      if (!res.ok) {
+        throw new Error("Product not found");
+      }
 
-            const container = document.querySelector("#product-container");
+      return res.json();
+    })
+    .then((data) => {
+      const product = data.product;
+      const container = document.querySelector("#product-container");
 
-            const variantsHTML = product.variants.edges.map((variant)=>{
-                const variantNode = variant.node;
+      if (!product) {
+        container.innerHTML = "<p>Product not found.</p>";
+        return;
+      }
 
-                return `
-                <option
-                    value="${variantNode.id}"
-                    data-price="${variantNode.price}"
-                    data-price-compare="${variantNode.compareAtPrice}"
-                    data-sku="${variantNode.sku}"
-                    data-stock="${variantNode.inventoryQuantity}"
-                >
-                ${variantNode.title}
-                </option>
-                `;
-
-            }).join("");
-
-            container.innerHTML = `
-                <h1>${product.title}</h1>
-                <p>${product.description}</p>
-                <select id="variant-select">
-                    ${variantsHTML}
-                </select>
-            `;
-
+      const variantsHTML = product.variants.nodes
+        .map((variant) => {
+          return `
+            <option
+              value="${variant.id}"
+              data-price="${variant.price || 0}"
+              data-price-compare="${variant.compareAtPrice || ""}"
+              data-sku="${variant.sku || ""}"
+              data-stock="${variant.inventoryQuantity || 0}"
+            >
+              ${variant.title}
+            </option>
+          `;
         })
-    </script>
+        .join("");
+
+        console.log(product.images.edges)
+      const imagesHTML = product.images.edges
+        .map((image) => {
+          return `
+            <img 
+              src="${image.node.url}" 
+              alt="${product.title}" 
+              width="300"
+            >
+          `;
+        })
+        .join("");
+
+        console.log(imagesHTML)
+
+      container.innerHTML = `
+        <div class="product">
+          <div class="product-images">
+            ${imagesHTML}
+          </div>
+
+          <div class="product-details">
+            <h1 id="product-title">${product.title}</h1>
+
+            <p id="product-description">
+              ${product.description || ""}
+            </p>
+
+            <select id="variant-select">
+              ${variantsHTML}
+            </select>
+
+            <p>Price: $<span id="price"></span></p>
+            <p>Compare at Price: $<span id="compare-price"></span></p>
+            <p>SKU: <span id="sku"></span></p>
+            <p>Stock: <span id="stock"></span></p>
+
+            <button id="add-to-cart" type="button">
+              Add to Cart
+            </button>
+          </div>
+        </div>
+      `;
+
+      const select = document.getElementById("variant-select");
+      const addToCartButton = document.getElementById("add-to-cart");
+
+      function updateVariantDetails(option) {
+        document.getElementById("price").textContent =
+          option.dataset.price || "0";
+
+        document.getElementById("compare-price").textContent =
+          option.dataset.priceCompare || "-";
+
+        document.getElementById("sku").textContent =
+          option.dataset.sku || "-";
+
+        document.getElementById("stock").textContent =
+          option.dataset.stock || "0";
+      }
+
+      if (select.options.length > 0) {
+        selectedVariantId = select.value;
+        updateVariantDetails(select.options[select.selectedIndex]);
+      }
+
+      select.addEventListener("change", function () {
+        selectedVariantId = this.value;
+        updateVariantDetails(this.options[this.selectedIndex]);
+      });
+
+      addToCartButton.addEventListener("click", function () {
+        if (!selectedVariantId) {
+          alert("Please select a variant.");
+          return;
+        }
+
+        const selectedOption = select.options[select.selectedIndex];
+        const stock = Number(selectedOption.dataset.stock || 0);
+
+        if (stock <= 0) {
+          alert("This variant is out of stock.");
+          return;
+        }
+
+        const cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+        const existingItem = cart.find(
+          (item) => item.variantId === selectedVariantId
+        );
+
+        if (existingItem) {
+          existingItem.quantity += 1;
+        } else {
+          cart.push({
+            variantId: selectedVariantId,
+            title: product.title,
+            variantTitle: selectedOption.textContent.trim(),
+            price: selectedOption.dataset.price,
+            quantity: 1
+          });
+        }
+
+        localStorage.setItem("cart", JSON.stringify(cart));
+
+        console.log("Updated cart:", cart);
+        alert("Item added to cart successfully!");
+      });
+    })
+    .catch((err) => {
+      console.error("Error fetching product details:", err);
+
+      document.querySelector("#product-container").innerHTML = `
+        <p>Unable to load product details.</p>
+      `;
+    });
+</script>
+   
 </body>
+
 </html>
